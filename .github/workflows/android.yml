@@ -11,6 +11,50 @@ jobs:
       - run: rustup target add aarch64-linux-android
       - run: cargo install cargo-ndk
       - run: cargo add rquickjs-sys@0.15 --features bindgen
+      - name: Lixeira para Android
+        run: |
+          cargo fetch
+          SRC=$(find ~/.cargo/registry/src -maxdepth 2 -type d -name trash-5.4.2 | head -n 1)
+          cp -r "$SRC" trash-android
+          cat >> trash-android/src/lib.rs <<'RS'
+
+          #[cfg(target_os = "android")]
+          mod platform {
+              use super::{Error, TrashContext};
+              use std::path::PathBuf;
+              use std::time::{SystemTime, UNIX_EPOCH};
+
+              #[derive(Clone, Default, Debug)]
+              pub struct PlatformTrashContext;
+
+              impl PlatformTrashContext {
+                  pub const fn new() -> Self {
+                      PlatformTrashContext
+                  }
+              }
+
+              fn fail(e: impl std::fmt::Display) -> Error {
+                  Error::Unknown { description: e.to_string() }
+              }
+
+              impl TrashContext {
+                  pub(crate) fn delete_all_canonicalized(&self, paths: Vec<PathBuf>) -> Result<(), Error> {
+                      for path in paths {
+                          let parent = path.parent().ok_or_else(|| fail("sem pasta pai"))?;
+                          let name = path.file_name().ok_or_else(|| fail("sem nome"))?;
+                          let bin = parent.join(".trash");
+                          std::fs::create_dir_all(&bin).map_err(fail)?;
+                          let stamp = SystemTime::now().duration_since(UNIX_EPOCH).map_err(fail)?.as_nanos();
+                          let mut target = std::ffi::OsString::from(format!("{stamp}-"));
+                          target.push(name);
+                          std::fs::rename(&path, bin.join(target)).map_err(fail)?;
+                      }
+                      Ok(())
+                  }
+              }
+          }
+          RS
+          printf '\n[patch.crates-io]\ntrash = { path = "trash-android" }\n' >> Cargo.toml
       - run: cargo ndk -t arm64-v8a -P 24 build --release
       - uses: actions/upload-artifact@v4
         with:
