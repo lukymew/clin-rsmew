@@ -55,6 +55,85 @@ jobs:
           }
           RS
           printf '\n[patch.crates-io]\ntrash = { path = "trash-android" }\n' >> Cargo.toml
+      - name: Area de transferencia para Android
+        run: |
+          SRC=$(find ~/.cargo/registry/src -maxdepth 2 -type d -name arboard-3.7.0 | head -n 1)
+          cp -r "$SRC" arboard-android
+          cat > arboard-android/src/platform/android.rs <<'RS'
+          //! Android (Termux): texto via termux-clipboard-get/set, do pacote termux-api.
+          use crate::common::Error;
+          #[cfg(feature = "image-data")]
+          use crate::common::ImageData;
+          use std::borrow::Cow;
+          use std::io::Write;
+          use std::marker::PhantomData;
+          use std::path::{Path, PathBuf};
+          use std::process::{Command, Stdio};
+
+          fn fail(e: impl std::fmt::Display) -> Error {
+              Error::Unknown { description: format!("termux-api: {e}") }
+          }
+
+          fn read() -> Result<String, Error> {
+              let out = Command::new("timeout").args(["5", "termux-clipboard-get"]).stdin(Stdio::null()).output().map_err(fail)?;
+              if !out.status.success() {
+                  return Err(fail("falhou ao ler"));
+              }
+              String::from_utf8(out.stdout).map_err(|_| Error::ConversionFailure)
+          }
+
+          fn write(text: &str) -> Result<(), Error> {
+              let mut child = Command::new("timeout")
+                  .args(["5", "termux-clipboard-set"])
+                  .stdin(Stdio::piped())
+                  .stdout(Stdio::null())
+                  .stderr(Stdio::null())
+                  .spawn()
+                  .map_err(fail)?;
+              let sent = child.stdin.take().ok_or_else(|| fail("sem entrada"))?.write_all(text.as_bytes());
+              let status = child.wait().map_err(fail)?;
+              sent.map_err(fail)?;
+              if status.success() { Ok(()) } else { Err(fail("falhou ao copiar")) }
+          }
+
+          pub struct Clipboard;
+          impl Clipboard {
+              pub(crate) fn new() -> Result<Self, Error> { Ok(Clipboard) }
+          }
+
+          pub(crate) struct Get<'a>(PhantomData<&'a ()>);
+          impl<'a> Get<'a> {
+              pub(crate) fn new(_: &'a mut Clipboard) -> Self { Get(PhantomData) }
+              pub(crate) fn text(self) -> Result<String, Error> { read() }
+              #[cfg(feature = "image-data")]
+              pub(crate) fn image(self) -> Result<ImageData<'static>, Error> { Err(Error::ContentNotAvailable) }
+              pub(crate) fn html(self) -> Result<String, Error> { Err(Error::ContentNotAvailable) }
+              pub(crate) fn file_list(self) -> Result<Vec<PathBuf>, Error> { Err(Error::ContentNotAvailable) }
+          }
+
+          pub(crate) struct Set<'a>(PhantomData<&'a ()>);
+          impl<'a> Set<'a> {
+              pub(crate) fn new(_: &'a mut Clipboard) -> Self { Set(PhantomData) }
+              pub(crate) fn text(self, text: Cow<'_, str>) -> Result<(), Error> { write(&text) }
+              pub(crate) fn html(self, _html: Cow<'_, str>, alt: Option<Cow<'_, str>>) -> Result<(), Error> {
+                  match alt {
+                      Some(text) => write(&text),
+                      None => Err(Error::ClipboardNotSupported),
+                  }
+              }
+              #[cfg(feature = "image-data")]
+              pub(crate) fn image(self, _: ImageData) -> Result<(), Error> { Err(Error::ClipboardNotSupported) }
+              pub(crate) fn file_list(self, _: &[impl AsRef<Path>]) -> Result<(), Error> { Err(Error::ClipboardNotSupported) }
+          }
+
+          pub(crate) struct Clear<'a>(PhantomData<&'a ()>);
+          impl<'a> Clear<'a> {
+              pub(crate) fn new(_: &'a mut Clipboard) -> Self { Clear(PhantomData) }
+              pub(crate) fn clear(self) -> Result<(), Error> { write("") }
+          }
+          RS
+          printf '\n#[cfg(target_os = "android")]\nmod android;\n#[cfg(target_os = "android")]\npub use android::*;\n' >> arboard-android/src/platform/mod.rs
+          sed -i '/^\[patch.crates-io\]/a arboard = { path = "arboard-android" }' Cargo.toml
       - run: cargo ndk -t arm64-v8a -P 24 build --release
       - uses: actions/upload-artifact@v4
         with:
