@@ -44,6 +44,7 @@ pub mod list_view;
 pub mod local_state;
 pub mod markdown;
 pub mod migration;
+mod mobile;
 pub mod note_index;
 pub mod operation;
 pub mod outline {
@@ -452,7 +453,10 @@ fn run_tui_session(app: &mut App) -> Result<()> {
         let guard = crate::session::start_session(app);
         let result = {
             let _terminal_guard = TerminalGuard::enter(app.mouse_enabled)?;
-            let backend = ratatui::backend::CrosstermBackend::new(io::stdout());
+            let backend = mobile::MobileBackend::new(
+                ratatui::backend::CrosstermBackend::new(io::stdout()),
+                app.config.ui.mobile_bar,
+            );
             let mut terminal = Terminal::new(backend).context("failed to create terminal")?;
             app.image_picker = if app.config.features.images.is_enabled() {
                 Some(

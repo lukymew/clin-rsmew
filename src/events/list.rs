@@ -84,7 +84,9 @@ pub fn handle_list_keys(app: &mut App, key: KeyEvent) -> bool {
         return false;
     }
     // Universal back/quit (override-proof): bare q/Esc quits from the list root.
-    if crate::events::is_universal_quit_key(&key) {
+    // Na interface de celular o botão VOLTAR envia Esc, que não pode fechar o app.
+    let voltar_no_celular = app.config.ui.mobile_bar && key.code == KeyCode::Esc;
+    if crate::events::is_universal_quit_key(&key) && !voltar_no_celular {
         app.initiate_quit();
         return false;
     }

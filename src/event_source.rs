@@ -89,6 +89,10 @@ impl EventSource {
     }
 
     pub fn read(&mut self) -> std::io::Result<Event> {
+        self.read_bruto().map(crate::mobile::traduzir)
+    }
+
+    fn read_bruto(&mut self) -> std::io::Result<Event> {
         match self {
             #[cfg(test)]
             Self::IdleUntil(_) => unreachable!("idle test input has no events"),

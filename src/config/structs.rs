@@ -238,6 +238,9 @@ pub struct UiConfig {
     pub scrollbar_pan_mode: bool,
     #[serde(default)]
     pub hint_bar_style: HintBarStyle,
+    /// Barra de botões grandes no rodapé, para usar no toque.
+    #[serde(default)]
+    pub mobile_bar: bool,
 }
 
 impl Default for UiConfig {
@@ -261,6 +264,7 @@ impl Default for UiConfig {
             scrollbars: true,
             scrollbar_pan_mode: false,
             hint_bar_style: HintBarStyle::default(),
+            mobile_bar: false,
         }
     }
 }
