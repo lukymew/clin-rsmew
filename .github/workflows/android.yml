@@ -9,6 +9,17 @@ jobs:
       - run: rustup update stable
       - run: rustup default stable
       - run: rustup target add aarch64-linux-android
+      - name: Cache das bibliotecas já compiladas
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/bin/cargo-ndk*
+            ~/.cargo/.crates.toml
+            ~/.cargo/.crates2.json
+            target
+          key: android-${{ hashFiles('Cargo.lock', '.github/workflows/android.yml') }}
+          restore-keys: android-
       - run: cargo install cargo-ndk
       - run: cargo add rquickjs-sys@0.15 --features bindgen
       - name: Lixeira para Android
