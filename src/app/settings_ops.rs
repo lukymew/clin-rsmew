@@ -231,7 +231,7 @@ impl App {
     pub fn active_strip_sections_for(&self, width: u16) -> Vec<crate::config::NotesSection> {
         let mut v = self.active_strip_sections();
         let section_width = width / v.len().max(1) as u16;
-        if section_width < 21 {
+        if section_width < 21 && !crate::mobile::painel::empilhado() {
             v.retain(|s| !matches!(s, crate::config::NotesSection::Goals));
         }
         if v.is_empty() {

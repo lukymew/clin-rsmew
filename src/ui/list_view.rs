@@ -262,6 +262,7 @@ pub(crate) fn section_rects(cal_rect: Rect, active: &[crate::config::NotesSectio
     match active.len() {
         0 => Vec::new(),
         1 => vec![cal_rect],
+        _ if crate::mobile::painel::empilhado() => crate::mobile::painel::empilhar(cal_rect),
         _ => {
             let cs = Layout::default()
                 .direction(Direction::Horizontal)
@@ -745,6 +746,8 @@ pub fn draw_list_view(frame: &mut Frame, app: &mut App) {
     let area = frame.area();
     app.list.last_area = area;
     let chunks = crate::ui::chrome::content_rows(super::footer::content_area(area));
+    let mut chunks = chunks.to_vec();
+    chunks[0] = crate::mobile::topo::desenhar(frame, app, chunks[0]);
     let title = if app.layout_edit {
         "Notes - Editing Layout"
     } else {
@@ -938,7 +941,7 @@ pub fn draw_list_view(frame: &mut Frame, app: &mut App) {
         app.list.calendar_enabled,
         app.preview_fullscreen,
         app.list.preview_width_ratio,
-        app.list.calendar_height,
+        crate::mobile::painel::altura_da_faixa(app, area),
         app.config.list.calendar_position,
     );
     let browser_area = list_area;

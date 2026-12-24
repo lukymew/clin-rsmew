@@ -5,7 +5,9 @@
 //! Liga e desliga com `mobile_bar = true` na seção `[ui]` da configuração.
 
 mod botoes;
+pub(crate) mod painel;
 mod tela;
+pub(crate) mod topo;
 mod toque;
 
 pub(crate) use tela::MobileBackend;

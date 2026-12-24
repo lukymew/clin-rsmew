@@ -84,6 +84,10 @@ pub fn handle_list_keys(app: &mut App, key: KeyEvent) -> bool {
         return false;
     }
     // Universal back/quit (override-proof): bare q/Esc quits from the list root.
+    if app.config.ui.mobile_bar && key.code == crate::mobile::topo::TECLA {
+        crate::mobile::topo::alternar_arvore(app);
+        return false;
+    }
     // Na interface de celular o botão VOLTAR envia Esc, que não pode fechar o app.
     let voltar_no_celular = app.config.ui.mobile_bar && key.code == KeyCode::Esc;
     if crate::events::is_universal_quit_key(&key) && !voltar_no_celular {
@@ -519,7 +523,7 @@ pub fn handle_list_mouse(app: &mut App, mouse_event: MouseEvent, terminal_area: 
             app.list.calendar_enabled,
             app.preview_fullscreen,
             app.list.preview_width_ratio,
-            app.list.calendar_height,
+            crate::mobile::painel::altura_da_faixa(app, terminal_area),
             app.config.list.calendar_position,
         );
         if let Some(cal_rect) = calendar_area {
@@ -583,7 +587,7 @@ pub fn handle_list_mouse(app: &mut App, mouse_event: MouseEvent, terminal_area: 
         app.list.calendar_enabled,
         app.preview_fullscreen,
         app.list.preview_width_ratio,
-        app.list.calendar_height,
+        crate::mobile::painel::altura_da_faixa(app, terminal_area),
         app.config.list.calendar_position,
     );
 
@@ -1150,7 +1154,7 @@ fn handle_layout_edit_mouse(app: &mut App, mouse: MouseEvent, terminal_area: Rec
         app.list.calendar_enabled,
         app.preview_fullscreen,
         app.list.preview_width_ratio,
-        app.list.calendar_height,
+        crate::mobile::painel::altura_da_faixa(app, terminal_area),
         app.config.list.calendar_position,
     );
     // Compute section rects for cycling

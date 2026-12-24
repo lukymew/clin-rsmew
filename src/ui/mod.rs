@@ -153,6 +153,7 @@ fn background_images_visible(app: &App) -> bool {
 
 pub fn draw_ui(frame: &mut Frame, app: &mut App, focus: EditFocus) {
     app.header_tabs.clear();
+    crate::mobile::topo::esconder();
     app.refresh_command_palette();
     app.base_embeds.begin_frame();
     app.list.image_cache.begin_frame();
